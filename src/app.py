@@ -243,24 +243,20 @@ async def run_routine(
             on_plug_names = ["bedroom lamp"]
             off_plug_names = [
                 "living room",
-                "christmas tree",
+                "tree lights",
                 "goal",
-                "patio lights",
-                "downstairs ac",
             ]
         elif routine_name == models.Routine.SLEEPTIME:
             icon = "sleeptime"
             off_plug_names = [
                 "living room",
-                "christmas tree",
+                "tree lights",
                 "goal",
-                "patio lights",
-                "downstairs ac",
                 "bedroom lamp",
             ]
         elif routine_name == models.Routine.WAKETIME:
             icon = "waketime"
-            on_plug_names = ["living room", "christmas tree", "bedroom lamp"]
+            on_plug_names = ["living room", "tree lights", "bedroom lamp"]
         else:
             raise NotImplementedError()
 
