@@ -19,7 +19,9 @@ async def main() -> None:
 
     # determine active plugs before worker forking
     plugs = [
-        AsyncWemo(ip, name_cache_age=config.PLUG_CACHE_NAME_TIME)
+        AsyncWemo(
+            ip, timeout=config.PLUG_TIMEOUT, name_cache_age=config.PLUG_CACHE_NAME_TIME
+        )
         for ip in config.PLUG_IPS
     ]
     results = await asyncio.gather(

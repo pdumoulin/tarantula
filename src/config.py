@@ -26,6 +26,9 @@ PLUG_IPS = (
     "192.168.50.200",
 )
 
+# timeout on plug operations in seconds
+PLUG_TIMEOUT = 5
+
 # time in seconds to cache plug name
 PLUG_CACHE_NAME_TIME = 31536000
 
