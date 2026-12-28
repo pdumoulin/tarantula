@@ -7,6 +7,7 @@ from fastapi import (
     Depends,
     Header,
     HTTPException,
+    Query,
     Request,
     Response,
     staticfiles,
@@ -84,7 +85,9 @@ async def healthcheck() -> dict:
 
 @app.get("/plugs", response_model=None)
 async def get_plugs(
-    request: Request, content_type: Annotated[str | None, Header()] = None
+    request: Request,
+    content_type: Annotated[str | None, Header()] = None,
+    device_timeout: Annotated[int | None, Query()] = None,
 ) -> Union[list[models.PlugResponse], tResponse]:
     if content_type != "application/json":
         return templates.TemplateResponse(
@@ -95,7 +98,10 @@ async def get_plugs(
 
     # gather data about current state
     results = await asyncio.gather(
-        *([x.identify() for x in active_plugs] + [y.status() for y in active_plugs]),
+        *(
+            [x.identify(timeout=device_timeout) for x in active_plugs]
+            + [y.status(timeout=device_timeout) for y in active_plugs]
+        ),
         return_exceptions=True,
     )
 
@@ -120,18 +126,22 @@ async def get_plugs(
 
 
 @app.patch("/plugs/{plug_id}")
-async def post_plug(plug_id: int, body: models.PatchPlugBody) -> Response:
+async def patch_plug(
+    plug_id: int,
+    body: models.PatchPlugBody,
+    device_timeout: Annotated[int | None, Query()] = None,
+) -> Response:
     try:
         plug = app.state.plugs[plug_id]
     except IndexError as e:
         raise HTTPException(status_code=404) from e
     if body.name is not None:
-        await plug.rename(body.name)
+        await plug.rename(body.name, timeout=device_timeout)
     if body.status is not None:
         if body.status:
-            await plug.on()
+            await plug.on(timeout=device_timeout)
         else:
-            await plug.off()
+            await plug.off(timeout=device_timeout)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -223,6 +233,7 @@ async def post_remote(button_id: int) -> Response:
 async def run_routine(
     request: Request,
     routine_name: models.Routine,
+    device_timeout: Annotated[int | None, Query()] = None,
     content_type: Annotated[str | None, Header()] = None,
 ) -> Union[Response, tResponse]:
     active_plugs = app.state.plugs
@@ -235,7 +246,9 @@ async def run_routine(
 
     try:
         # load plug names
-        await asyncio.gather(*[x.identify() for x in active_plugs])
+        await asyncio.gather(
+            *[x.identify(timeout=device_timeout) for x in active_plugs]
+        )
 
         # change variables based on routine
         if routine_name == models.Routine.BEDTIME:
@@ -266,7 +279,10 @@ async def run_routine(
 
         # perform actions
         await asyncio.gather(
-            *([x.on() for x in on_plugs] + [y.off() for y in off_plugs])
+            *(
+                [x.on(timeout=device_timeout) for x in on_plugs]
+                + [y.off(timeout=device_timeout) for y in off_plugs]
+            )
         )
     except Exception:
         logging.exception(f"Exception in routine {routine_name}")
