@@ -26,8 +26,11 @@ PLUG_IPS = (
     "192.168.50.200",
 )
 
-# timeout on plug operations in seconds
+# default timeout on plug operations in seconds
 PLUG_TIMEOUT = 5
+
+# timeout on plug startup
+PLUG_TIMEOUT_ON_START = 30
 
 # time in seconds to cache plug name
 PLUG_CACHE_NAME_TIME = 31536000

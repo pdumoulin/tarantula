@@ -25,7 +25,8 @@ async def main() -> None:
         for ip in config.PLUG_IPS
     ]
     results = await asyncio.gather(
-        *[plug.identify() for plug in plugs], return_exceptions=True
+        *[plug.identify(timeout=config.PLUG_TIMEOUT_ON_START) for plug in plugs],
+        return_exceptions=True,
     )
 
     # pickle objects for each worker to grab
