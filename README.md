@@ -4,10 +4,11 @@ web server for home projects
 
 ### Configuration
 
-Copy `.env.example` to `.env` and set both the admin (`POSTGRES_USER` / `POSTGRES_PASSWORD`) and application (`APP_DB_USER` / `APP_DB_PASSWORD`, restricted to `SELECT` and `UPDATE`) Postgres credentials before running `dev` or `deploy`:
+Copy `.env.example` to `.env` (shared database name and restricted `APP_DB_USER` / `APP_DB_PASSWORD`) and `.env.db.example` to `.env.db` (admin `POSTGRES_USER` / `POSTGRES_PASSWORD`, loaded only by `db`) before running `dev` or `deploy`:
 
 ```bash
 cp .env.example .env
+cp .env.db.example .env.db
 ```
 
 ### Development

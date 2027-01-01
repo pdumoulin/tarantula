@@ -9,6 +9,8 @@ services:
     env_file:
       - path: ./.env
         required: true
+      - path: ./.env.db
+        required: true
     volumes:
       - postgres_data:/var/lib/postgresql
       - ./db/init:/docker-entrypoint-initdb.d:ro

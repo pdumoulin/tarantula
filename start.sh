@@ -9,6 +9,11 @@ if [ ! -f .env ]; then
     exit 1
 fi
 
+if [ ! -f .env.db ]; then
+    echo "Error: .env.db file not found. Copy .env.db.example to .env.db and configure it." >&2
+    exit 1
+fi
+
 STATIC_CACHE_KEY=$(git log -1 --pretty=format:%H -- static)
 if grep -q '^STATIC_CACHE_KEY=' .env; then
     sed -i "s/^STATIC_CACHE_KEY=.*/STATIC_CACHE_KEY=${STATIC_CACHE_KEY}/" .env
