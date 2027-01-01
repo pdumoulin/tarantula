@@ -19,6 +19,12 @@ class PlugRecord:
     name: str | None
 
 
+@dataclass(frozen=True)
+class RemoteButtonRecord:
+    id: int
+    name: str
+
+
 def get_conninfo(connect_timeout: int = 5) -> str:
     return make_conninfo(
         host=config.POSTGRES_HOST,
@@ -114,3 +120,34 @@ async def update_plug_active(conn: AsyncConnection, plug_id: int, active: bool) 
             "UPDATE plugs SET active = %s WHERE id = %s",
             (active, plug_id),
         )
+
+
+async def get_remote_buttons(conn: AsyncConnection) -> list[RemoteButtonRecord]:
+    async with conn.cursor() as cur:
+        await cur.execute("SELECT id, name FROM remote_buttons ORDER BY id")
+        rows = await cur.fetchall()
+        return [RemoteButtonRecord(id=int(row[0]), name=str(row[1])) for row in rows]
+
+
+async def get_remote_button_codes(
+    conn: AsyncConnection, button_id: int
+) -> list[str] | None:
+    async with conn.cursor() as cur:
+        await cur.execute(
+            "SELECT id FROM remote_buttons WHERE id = %s",
+            (button_id,),
+        )
+        if await cur.fetchone() is None:
+            return None
+        await cur.execute(
+            """
+            SELECT ic.code
+            FROM remote_button_codes rbc
+            JOIN ir_codes ic ON ic.id = rbc.ir_code_id
+            WHERE rbc.button_id = %s
+            ORDER BY rbc.id
+            """,
+            (button_id,),
+        )
+        rows = await cur.fetchall()
+        return [str(row[0]) for row in rows]

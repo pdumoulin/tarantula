@@ -14,7 +14,7 @@ async def main() -> None:
     num_workers = int(os.environ.get("NUM_WORKERS", 3))
 
     # discover and auth remote
-    remote = Remote(config.IR_EMITTER_IP, config.REMOTE_BUTTONS)
+    remote = Remote(config.IR_EMITTER_IP)
 
     # pickle objects for each worker to grab
     dynamic_config = {

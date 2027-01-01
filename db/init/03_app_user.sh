@@ -15,5 +15,6 @@ CREATE ROLE :"app_user" LOGIN PASSWORD :'app_password';
 GRANT CONNECT ON DATABASE :"db_name" TO :"app_user";
 GRANT USAGE ON SCHEMA public TO :"app_user";
 GRANT SELECT, UPDATE ON TABLE plugs TO :"app_user";
+GRANT SELECT ON TABLE ir_codes, remote_buttons, remote_button_codes TO :"app_user";
 EOSQL
 )

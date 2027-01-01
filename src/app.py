@@ -204,9 +204,9 @@ async def post_stop_chromecast() -> devices.ChromecastState:
 
 @app.get("/remote", dependencies=[Depends(_reject_public)])
 async def get_remote(request: Request) -> Response:
-    buttons = [
-        {"id": idx, "name": x.name} for idx, x in enumerate(app.state.remote.buttons)
-    ]
+    async with db.get_connection() as conn:
+        records = await db.get_remote_buttons(conn)
+    buttons = [{"id": r.id, "name": r.name} for r in records]
     return templates.TemplateResponse(
         request=request,
         name="remote.html.jinja",
@@ -216,10 +216,11 @@ async def get_remote(request: Request) -> Response:
 
 @app.post("/remote/{button_id}", dependencies=[Depends(_reject_public)])
 async def post_remote(button_id: int) -> Response:
-    try:
-        app.state.remote.press_button(button_id)
-    except IndexError:
-        raise HTTPException(status_code=404) from None
+    async with db.get_connection() as conn:
+        codes = await db.get_remote_button_codes(conn, button_id)
+    if codes is None:
+        raise HTTPException(status_code=404)
+    app.state.remote.send_codes(codes)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

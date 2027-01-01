@@ -162,21 +162,14 @@ class Emitter:
             self.device.timeout = state["device"]["timeout"]
 
 
-class RemoteButton:
-    def __init__(self, name: str, codes: list[str]):
-        self.name = name
-        self.codes = codes
-
-
 class Remote:
-    def __init__(self, ip: str, buttons: list[RemoteButton]):
+    def __init__(self, ip: str):
         self.emitter = Emitter(ip)
-        self.buttons = buttons
         try:
             self.emitter.reset()
         except Exception:
             pass
 
-    def press_button(self, index: int) -> None:
-        for code in self.buttons[index].codes:
+    def send_codes(self, codes: list[str]) -> None:
+        for code in codes:
             self.emitter.send_data(base64.b64decode(code))

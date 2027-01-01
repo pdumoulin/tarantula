@@ -7,8 +7,8 @@ from fastapi import FastAPI
 from starlette.datastructures import State
 
 from src import db
-from src.constants import IR_CODES, Environment
-from src.devices import Chromecast, Remote, RemoteButton
+from src.constants import Environment
+from src.devices import Chromecast, Remote
 
 ENVIRONMENT = Environment(os.environ["ENVIRONMENT"])
 SENTRY_DSN = os.environ.get("SENTRY_DSN")
@@ -40,20 +40,6 @@ CHROMECAST_PORT = 8009
 
 # infared emitter by tv
 IR_EMITTER_IP = "192.168.50.96"
-
-# ir remote configuration
-REMOTE_BUTTONS = [
-    RemoteButton("power", [IR_CODES["tv"]["power"], IR_CODES["speaker"]["power"]]),
-    RemoteButton("source", [IR_CODES["tv"]["source"]]),
-    RemoteButton("➕ 🔊", [IR_CODES["speaker"]["vol_up"]]),
-    RemoteButton("➖ 🔉", [IR_CODES["speaker"]["vol_down"]]),
-    RemoteButton("1 - chromecast", [IR_CODES["hdmi_switch"]["1"]]),
-    RemoteButton("2 - retropie", [IR_CODES["hdmi_switch"]["2"]]),
-    RemoteButton("3 - N64", [IR_CODES["hdmi_switch"]["3"]]),
-    RemoteButton("4 - streamer", [IR_CODES["hdmi_switch"]["4"]]),
-    RemoteButton("5 - googletv", [IR_CODES["hdmi_switch"]["5"]]),
-    RemoteButton("🔇", [IR_CODES["speaker"]["mute"]]),
-]
 
 
 class AppState(State):
