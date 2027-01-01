@@ -1,6 +1,27 @@
 ---
 services:
 
+  db:
+    platform: 'linux/amd64'
+    image: postgres:19-alpine
+    ports:
+      - "5432:5432"
+    env_file:
+      - path: ./.env
+        required: true
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: always
+
   deploy:
     platform: 'linux/amd64'
     build:
@@ -11,13 +32,17 @@ services:
     environment:
       - ENVIRONMENT=prod
       - NUM_WORKERS=6
+      - POSTGRES_HOST=db
     env_file:
       - path: ./.env
-        required: false
+        required: true
       - path: ./.sentry
         required: false
     volumes:
       - ./logs:/tmp/logs
+    depends_on:
+      db:
+        condition: service_healthy
     restart: always
 
   dev:
@@ -32,13 +57,19 @@ services:
       - AUTO_RELOAD=true
       - STATIC_CACHE_TIME=0
       - NUM_WORKERS=1
+      - POSTGRES_HOST=db
     env_file:
+      - path: ./.env
+        required: true
       - path: ./.sentry
         required: false
     volumes:
       - ./src:/var/app/src
       - ./static:/var/app/static
       - ./templates:/var/app/templates
+    depends_on:
+      db:
+        condition: service_healthy
     stdin_open: true
     tty: true
 
@@ -73,3 +104,6 @@ services:
       target: format
     volumes:
       - ./src:/var/app/src
+
+volumes:
+  postgres_data:

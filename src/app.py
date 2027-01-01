@@ -19,7 +19,7 @@ from starlette.responses import Response as sResponse
 from starlette.templating import _TemplateResponse as tResponse
 from starlette.types import Scope as sScope
 
-from src import config, constants, devices, models
+from src import config, constants, db, devices, models
 
 
 class CacheControlledStaticFiles(staticfiles.StaticFiles):
@@ -94,34 +94,24 @@ async def get_plugs(
             request=request, name="plugs.html.jinja", context={"icon": "plug"}
         )
 
-    active_plugs = app.state.plugs
+    async with db.get_connection() as conn:
+        records = await db.get_plugs(conn, active_only=True)
+    timeout = device_timeout if device_timeout is not None else config.PLUG_TIMEOUT
+    active_plugs = [AsyncWemo(record.ip, timeout=timeout) for record in records]
 
     # gather data about current state
     results = await asyncio.gather(
-        *(
-            [x.identify(timeout=device_timeout) for x in active_plugs]
-            + [y.status(timeout=device_timeout) for y in active_plugs]
-        ),
+        *[y.status(timeout=device_timeout) for y in active_plugs],
         return_exceptions=True,
     )
 
     # handle missing data
-    names = [
-        str(x) if not isinstance(x, Exception) else "ERROR"
-        for x in results[: len(results) // 2]
-    ]
-    statuses = [
-        bool(x) if not isinstance(x, Exception) else None
-        for x in results[len(results) // 2 :]
-    ]
-    indexes = range(0, len(active_plugs))
+    statuses = [bool(x) if not isinstance(x, Exception) else None for x in results]
 
     # zip together data into model
     return [
-        models.PlugResponse(id=index, name=name, status=status)
-        for plug, name, status, index in zip(
-            active_plugs, names, statuses, indexes, strict=True
-        )
+        models.PlugResponse(id=record.id, name=record.name, status=status)
+        for record, status in zip(records, statuses, strict=True)
     ]
 
 
@@ -131,17 +121,22 @@ async def patch_plug(
     body: models.PatchPlugBody,
     device_timeout: Annotated[int | None, Query()] = None,
 ) -> Response:
-    try:
-        plug = app.state.plugs[plug_id]
-    except IndexError as e:
-        raise HTTPException(status_code=404) from e
-    if body.name is not None:
-        await plug.rename(body.name, timeout=device_timeout)
-    if body.status is not None:
-        if body.status:
-            await plug.on(timeout=device_timeout)
-        else:
-            await plug.off(timeout=device_timeout)
+    async with db.get_connection() as conn:
+        record = await db.get_plug(conn, plug_id)
+        if record is None:
+            raise HTTPException(status_code=404)
+        timeout = device_timeout if device_timeout is not None else config.PLUG_TIMEOUT
+        plug = AsyncWemo(record.ip, timeout=timeout)
+        if body.name is not None:
+            await plug.rename(body.name, timeout=device_timeout)
+            await db.update_plug_name(conn, plug_id, body.name)
+        if body.status is not None:
+            if body.status:
+                await plug.on(timeout=device_timeout)
+            else:
+                await plug.off(timeout=device_timeout)
+        if body.active is not None:
+            await db.update_plug_active(conn, plug_id, body.active)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -236,7 +231,10 @@ async def run_routine(
     device_timeout: Annotated[int | None, Query()] = None,
     content_type: Annotated[str | None, Header()] = None,
 ) -> Union[Response, tResponse]:
-    active_plugs = app.state.plugs
+    async with db.get_connection() as conn:
+        records = await db.get_plugs(conn, active_only=True)
+    timeout = device_timeout if device_timeout is not None else config.PLUG_TIMEOUT
+    active_plugs = [AsyncWemo(record.ip, timeout=timeout) for record in records]
 
     # defaults
     on_plug_names = []

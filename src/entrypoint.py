@@ -4,7 +4,6 @@ import pickle
 import tempfile
 
 import uvicorn
-from pyblinky import AsyncWemo
 
 from src import config
 from src.devices import Remote
@@ -17,25 +16,8 @@ async def main() -> None:
     # discover and auth remote
     remote = Remote(config.IR_EMITTER_IP, config.REMOTE_BUTTONS)
 
-    # determine active plugs before worker forking
-    plugs = [
-        AsyncWemo(
-            ip, timeout=config.PLUG_TIMEOUT, name_cache_age=config.PLUG_CACHE_NAME_TIME
-        )
-        for ip in config.PLUG_IPS
-    ]
-    results = await asyncio.gather(
-        *[plug.identify(timeout=config.PLUG_TIMEOUT_ON_START) for plug in plugs],
-        return_exceptions=True,
-    )
-
     # pickle objects for each worker to grab
     dynamic_config = {
-        "plugs": [
-            plug
-            for plug, result in zip(plugs, results, strict=True)
-            if not isinstance(result, Exception)
-        ],
         "remote": remote,
     }
     with tempfile.NamedTemporaryFile(mode="wb", delete=False) as tmpfile:

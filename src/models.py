@@ -20,6 +20,7 @@ class ChromecastSeekByBody(BaseModel):
 class PatchPlugBody(BaseModel):
     name: Optional[str] = None
     status: Optional[bool] = None
+    active: Optional[bool] = None
 
 
 class PlugResponse(BaseModel):
