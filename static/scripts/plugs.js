@@ -89,7 +89,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function loadPlugs() {
         try {
-            const response = await fetch('/plugs', {
+            const response = await fetch(`/plugs${window.location.search}`, {
                 headers: { 'Content-Type': 'application/json' }
             });
             if (!response.ok) {

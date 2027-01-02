@@ -122,6 +122,25 @@ async def update_plug_active(conn: AsyncConnection, plug_id: int, active: bool) 
         )
 
 
+async def update_plugs_active(
+    conn: AsyncConnection, updates: list[tuple[int, bool]]
+) -> None:
+    if not updates:
+        return
+    ids = [plug_id for plug_id, _ in updates]
+    actives = [is_active for _, is_active in updates]
+    async with conn.cursor() as cur:
+        await cur.execute(
+            """
+            UPDATE plugs AS p
+            SET active = u.active
+            FROM unnest(%s::int[], %s::bool[]) AS u(id, active)
+            WHERE p.id = u.id
+            """,
+            (ids, actives),
+        )
+
+
 async def get_remote_buttons(conn: AsyncConnection) -> list[RemoteButtonRecord]:
     async with conn.cursor() as cur:
         await cur.execute("SELECT id, name FROM remote_buttons ORDER BY id")

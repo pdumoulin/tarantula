@@ -88,14 +88,36 @@ async def get_plugs(
     request: Request,
     content_type: Annotated[str | None, Header()] = None,
     device_timeout: Annotated[int | None, Query()] = None,
+    scan: Annotated[bool, Query()] = False,
 ) -> Union[list[models.PlugResponse], tResponse]:
     if content_type != "application/json":
         return templates.TemplateResponse(
             request=request, name="plugs.html.jinja", context={"icon": "plug"}
         )
 
-    async with db.get_connection() as conn:
-        records = await db.get_plugs(conn, active_only=True)
+    if scan:
+        async with db.get_connection() as conn:
+            all_records = await db.get_plugs(conn, active_only=False)
+        scan_plugs = [AsyncWemo(record.ip, timeout=30) for record in all_records]
+        scan_results = await asyncio.gather(
+            *[plug.identify() for plug in scan_plugs],
+            return_exceptions=True,
+        )
+        updates: list[tuple[int, bool]] = []
+        records: list[db.PlugRecord] = []
+        for record, result in zip(all_records, scan_results, strict=True):
+            is_active = not isinstance(result, Exception)
+            if is_active != record.active:
+                updates.append((record.id, is_active))
+            if is_active:
+                records.append(record)
+        if updates:
+            async with db.get_connection() as conn:
+                await db.update_plugs_active(conn, updates)
+    else:
+        async with db.get_connection() as conn:
+            records = await db.get_plugs(conn, active_only=True)
+
     timeout = device_timeout if device_timeout is not None else config.PLUG_TIMEOUT
     active_plugs = [AsyncWemo(record.ip, timeout=timeout) for record in records]
 
